@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>唐詩小偵探：律詩與絕句互動教室</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入可愛的繁體中文字型 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 Tone.js 製作答對/答錯音效 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #FFFBEB;
+            background-image: radial-gradient(#FDE68A 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+        }
+        .bouncy-btn {
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+        }
+        .bouncy-btn:hover {
+            transform: translateY(-2px);
+        }
+        .bouncy-btn:active {
+            transform: translateY(2px);
+        }
+        .poem-grid-char {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2.5rem;
+            height: 2.5rem;
+            border: 2px dashed #CBD5E1;
+            border-radius: 0.5rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            background-color: #FFFFFF;
+            color: #334155;
+            transition: all 0.2s ease;
+        }
+        @media (min-width: 640px) {
+            .poem-grid-char {
+                width: 3rem;
+                height: 3rem;
+                font-size: 1.5rem;
+            }
+        }
+        .highlight-char {
+            background-color: #FEF08A;
+            border-color: #EAB308;
+            color: #854D0E;
+            transform: scale(1.05);
+        }
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pop {
+            animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes pop {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 頂部標題列 -->
+    <header class="bg-amber-400 border-b-4 border-amber-500 shadow-sm sticky top-0 z-20">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-white p-2 rounded-2xl shadow-sm text-2xl sm:text-3xl">🕵️‍♂️</div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-black text-amber-950 tracking-wide">唐詩小偵探</h1>
+                    <p class="text-xs sm:text-sm font-bold text-amber-900">律詩與絕句・超簡單數格子教室</p>
+                </div>
+            </div>
+            <!-- 得分板 -->
+            <div class="bg-white/90 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border-2 border-amber-500 flex items-center gap-2 shadow-sm">
+                <span class="text-lg sm:text-xl">⭐</span>
+                <span class="font-black text-amber-700 text-sm sm:text-base">偵探積分：<span id="scoreDisplay">0</span></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- 導覽分頁按鈕 -->
+        <nav class="flex justify-center gap-2 sm:gap-4" aria-label="功能選單">
+            <button onclick="switchTab('learn')" id="tab-learn" class="bouncy-btn flex-1 sm:flex-none px-4 sm:px-8 py-3 rounded-2xl font-black text-sm sm:text-lg border-b-4 bg-sky-500 text-white border-sky-700 shadow-md">
+                📖 魔法口訣
+            </button>
+            <button onclick="switchTab('lab')" id="tab-lab" class="bouncy-btn flex-1 sm:flex-none px-4 sm:px-8 py-3 rounded-2xl font-black text-sm sm:text-lg border-b-4 bg-white text-slate-600 border-slate-300 shadow-sm hover:bg-slate-50">
+                🔍 數格子實驗
+            </button>
+            <button onclick="switchTab('quiz')" id="tab-quiz" class="bouncy-btn flex-1 sm:flex-none px-4 sm:px-8 py-3 rounded-2xl font-black text-sm sm:text-lg border-b-4 bg-white text-slate-600 border-slate-300 shadow-sm hover:bg-slate-50">
+                🎮 闖關大挑戰
+            </button>
+        </nav>
+
+        <!-- 第一區：魔法口訣 -->
+        <section id="section-learn" class="space-y-6 fade-in">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border-2 border-amber-200">
+                <h2 class="text-2xl font-black text-center text-sky-600 mb-2">第一步：看總共有幾句？</h2>
+                <p class="text-center text-slate-500 font-medium mb-6">用手指頭數一數，這首詩有幾行（幾句）！</p>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <!-- 絕句卡片 -->
+                    <div class="bg-emerald-50 rounded-3xl p-6 border-4 border-emerald-200 flex flex-col items-center text-center relative overflow-hidden">
+                        <div class="absolute -right-4 -top-4 text-6xl opacity-15">✂️</div>
+                        <span class="bg-emerald-500 text-white text-sm font-black px-4 py-1 rounded-full mb-3">短短的詩</span>
+                        <h3 class="text-3xl font-black text-emerald-700 mb-2">絕句</h3>
+                        <div class="text-5xl font-black text-emerald-600 my-3">4 句</div>
+                        <p class="text-emerald-800 font-bold text-sm sm:text-base bg-white/70 px-4 py-2 rounded-xl">
+                            💡 口訣：「絕」代表切斷、短短的，所以只有 4 句！
+                        </p>
+                        <!-- 視覺條 -->
+                        <div class="w-full max-w-[180px] space-y-2 mt-5">
+                            <div class="h-3 bg-emerald-400 rounded-full w-full"></div>
+                            <div class="h-3 bg-emerald-400 rounded-full w-full"></div>
+                            <div class="h-3 bg-emerald-400 rounded-full w-full"></div>
+                            <div class="h-3 bg-emerald-400 rounded-full w-full"></div>
+                        </div>
+                    </div>
+
+                    <!-- 律詩卡片 -->
+                    <div class="bg-indigo-50 rounded-3xl p-6 border-4 border-indigo-200 flex flex-col items-center text-center relative overflow-hidden">
+                        <div class="absolute -right-4 -top-4 text-6xl opacity-15">📏</div>
+                        <span class="bg-indigo-500 text-white text-sm font-black px-4 py-1 rounded-full mb-3">長長的詩</span>
+                        <h3 class="text-3xl font-black text-indigo-700 mb-2">律詩</h3>
+                        <div class="text-5xl font-black text-indigo-600 my-3">8 句</div>
+                        <p class="text-indigo-800 font-bold text-sm sm:text-base bg-white/70 px-4 py-2 rounded-xl">
+                            💡 口訣：「律」筆畫多、長長的，剛好是絕句的兩倍！
+                        </p>
+                        <!-- 視覺條 -->
+                        <div class="w-full max-w-[180px] space-y-1.5 mt-4">
+                            <div class="h-2 bg-indigo-400 rounded-full w-full"></div>
+                            <div class="h-2 bg-indigo-400 rounded-full w-full"></div>
+                            <div class="h-2 bg-indigo-400 rounded-full w-full"></div>
+                            <div class="h-2 bg-indigo-400 rounded-full w-full"></div>
+                            <div class="h-2 bg-indigo-400 rounded-full w-full"></div>
+                            <div class="h-2 bg-indigo-400 rounded-full w-full"></div>
+                            <div class="h-2 bg-indigo-400 rounded-full w-full"></div>
+                            <div class="h-2 bg-indigo-400 rounded-full w-full"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 第二步 -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border-2 border-amber-200">
+                <h2 class="text-2xl font-black text-center text-rose-500 mb-2">第二步：看每句有幾個字？</h2>
+                <p class="text-center text-slate-500 font-medium mb-6">再來數一數，第一排有幾個字！</p>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div class="bg-rose-50 rounded-3xl p-5 border-4 border-rose-200 text-center">
+                        <h3 class="text-2xl font-black text-rose-600 mb-3">每句 5 個字 ＝ 五言</h3>
+                        <div class="flex justify-center gap-1.5 mb-2">
+                            <span class="poem-grid-char !border-rose-300 !text-rose-600">床</span>
+                            <span class="poem-grid-char !border-rose-300 !text-rose-600">前</span>
+                            <span class="poem-grid-char !border-rose-300 !text-rose-600">明</span>
+                            <span class="poem-grid-char !border-rose-300 !text-rose-600">月</span>
+                            <span class="poem-grid-char !border-rose-300 !text-rose-600">光</span>
+                        </div>
+                        <p class="text-sm font-bold text-rose-500 mt-2">1、2、3、4、5，剛剛好 5 個！</p>
+                    </div>
+
+                    <div class="bg-orange-50 rounded-3xl p-5 border-4 border-orange-200 text-center">
+                        <h3 class="text-2xl font-black text-orange-600 mb-3">每句 7 個字 ＝ 七言</h3>
+                        <div class="flex justify-center gap-1 mb-2 flex-wrap">
+                            <span class="poem-grid-char !w-9 !h-9 sm:!w-10 sm:!h-10 !text-base sm:!text-lg !border-orange-300 !text-orange-600">朝</span>
+                            <span class="poem-grid-char !w-9 !h-9 sm:!w-10 sm:!h-10 !text-base sm:!text-lg !border-orange-300 !text-orange-600">辭</span>
+                            <span class="poem-grid-char !w-9 !h-9 sm:!w-10 sm:!h-10 !text-base sm:!text-lg !border-orange-300 !text-orange-600">白</span>
+                            <span class="poem-grid-char !w-9 !h-9 sm:!w-10 sm:!h-10 !text-base sm:!text-lg !border-orange-300 !text-orange-600">帝</span>
+                            <span class="poem-grid-char !w-9 !h-9 sm:!w-10 sm:!h-10 !text-base sm:!text-lg !border-orange-300 !text-orange-600">彩</span>
+                            <span class="poem-grid-char !w-9 !h-9 sm:!w-10 sm:!h-10 !text-base sm:!text-lg !border-orange-300 !text-orange-600">雲</span>
+                            <span class="poem-grid-char !w-9 !h-9 sm:!w-10 sm:!h-10 !text-base sm:!text-lg !border-orange-300 !text-orange-600">間</span>
+                        </div>
+                        <p class="text-sm font-bold text-orange-500 mt-2">1、2、3、4、5、6、7，總共 7 個！</p>
+                    </div>
+                </div>
+
+                <!-- 前往實驗按鈕 -->
+                <div class="mt-8 text-center">
+                    <button onclick="switchTab('lab')" class="bouncy-btn bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-lg px-8 py-3.5 rounded-full border-b-4 border-amber-600 shadow-md">
+                        好簡單！去「數格子實驗」看看 👉
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 第二區：數格子實驗室 -->
+        <section id="section-lab" class="hidden space-y-6 fade-in">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border-2 border-amber-200">
+                <h2 class="text-2xl font-black text-center text-sky-600 mb-2">🔍 數格子實驗室</h2>
+                <p class="text-center text-slate-500 font-medium mb-6">點點看下面的按鈕，觀察詩的形狀怎麼變化！</p>
+
+                <!-- 詩體選擇按鈕 -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+                    <button onclick="renderLabPoem(0)" class="lab-btn bouncy-btn p-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 text-emerald-800 font-black text-sm sm:text-base shadow-sm" data-idx="0">
+                        五言絕句<br><span class="text-xs font-bold opacity-75">5字 × 4句</span>
+                    </button>
+                    <button onclick="renderLabPoem(1)" class="lab-btn bouncy-btn p-3 rounded-2xl border-2 border-teal-300 bg-teal-50 text-teal-800 font-black text-sm sm:text-base shadow-sm" data-idx="1">
+                        七言絕句<br><span class="text-xs font-bold opacity-75">7字 × 4句</span>
+                    </button>
+                    <button onclick="renderLabPoem(2)" class="lab-btn bouncy-btn p-3 rounded-2xl border-2 border-indigo-300 bg-indigo-50 text-indigo-800 font-black text-sm sm:text-base shadow-sm" data-idx="2">
+                        五言律詩<br><span class="text-xs font-bold opacity-75">5字 × 8句</span>
+                    </button>
+                    <button onclick="renderLabPoem(3)" class="lab-btn bouncy-btn p-3 rounded-2xl border-2 border-purple-300 bg-purple-50 text-purple-800 font-black text-sm sm:text-base shadow-sm" data-idx="3">
+                        七言律詩<br><span class="text-xs font-bold opacity-75">7字 × 8句</span>
+                    </button>
+                </div>
+
+                <!-- 詩句展示板 -->
+                <div class="bg-slate-50 rounded-3xl p-4 sm:p-6 border-2 border-slate-200 flex flex-col items-center">
+                    <div class="flex flex-wrap items-center justify-center gap-3 mb-4">
+                        <h3 id="lab-title" class="text-2xl font-black text-slate-800">《靜夜思》</h3>
+                        <span id="lab-author" class="bg-slate-200 text-slate-700 px-3 py-1 rounded-full text-sm font-bold">李白</span>
+                        <span id="lab-type-badge" class="bg-emerald-500 text-white px-3 py-1 rounded-full text-sm font-black">五言絕句</span>
+                    </div>
+
+                    <!-- 數學小算式 -->
+                    <div id="lab-math" class="bg-amber-100 text-amber-900 font-bold px-4 py-2 rounded-xl text-sm sm:text-base mb-5 border border-amber-300">
+                        每句 5 字 × 總共 4 句 ＝ 20 個字
+                    </div>
+
+                    <!-- 格子容器 -->
+                    <div id="lab-grid" class="space-y-2.5 overflow-x-auto max-w-full pb-2">
+                        <!-- JS 動態生成 -->
+                    </div>
+
+                    <!-- 進階小秘密（僅律詩顯示） -->
+                    <div id="lab-secret" class="hidden mt-5 bg-indigo-100 border-2 border-indigo-300 text-indigo-900 p-3.5 rounded-2xl text-sm font-bold max-w-lg text-center">
+                        ✨ <strong>小秘密：</strong>注意看中間亮起來的格子！律詩的第 3、4 句和第 5、6 句，常常會「對仗」（像照鏡子一樣整齊）喔！
+                    </div>
+                </div>
+
+                <div class="mt-8 text-center">
+                    <button onclick="switchTab('quiz')" class="bouncy-btn bg-rose-500 hover:bg-rose-400 text-white font-black text-lg px-8 py-3.5 rounded-full border-b-4 border-rose-700 shadow-md">
+                        我學會了！開始闖關挑戰 🎮
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 第三區：闖關大挑戰 -->
+        <section id="section-quiz" class="hidden space-y-6 fade-in">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border-2 border-amber-200">
+                
+                <!-- 進度條 -->
+                <div class="flex items-center justify-between mb-4">
+                    <span class="font-black text-slate-600 text-sm sm:text-base">第 <span id="quiz-current">1</span> / <span id="quiz-total">6</span> 關</span>
+                    <div class="flex-grow mx-4 h-4 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="quiz-progress" class="h-full bg-amber-400 transition-all duration-300" style="width: 16%"></div>
+                    </div>
+                    <span id="quiz-hint-badge" class="text-xs font-bold bg-sky-100 text-sky-700 px-3 py-1 rounded-full">先數幾句，再數幾個字</span>
+                </div>
+
+                <!-- 題目區塊 -->
+                <div id="quiz-card" class="bg-amber-50/70 rounded-3xl p-5 sm:p-8 border-2 border-amber-200 text-center">
+                    <div class="mb-4">
+                        <h3 id="quiz-title" class="text-2xl sm:text-3xl font-black text-slate-800 inline-block">《春曉》</h3>
+                        <span id="quiz-author" class="ml-2 text-slate-500 font-bold">孟浩然</span>
+                    </div>
+
+                    <!-- 詩句顯示區 -->
+                    <div id="quiz-lines" class="space-y-2 text-lg sm:text-2xl font-bold text-slate-700 tracking-widest bg-white p-5 rounded-2xl border-2 border-amber-100 shadow-inner inline-block min-w-[260px] sm:min-w-[340px]">
+                        <!-- JS 動態生成 -->
+                    </div>
+
+                    <!-- 偵探問題 -->
+                    <p class="mt-6 text-lg font-black text-slate-800">請問這首詩是哪一種詩體？</p>
+
+                    <!-- 四個選項按鈕 -->
+                    <div class="grid grid-cols-2 gap-3 sm:gap-4 mt-4 max-w-md mx-auto">
+                        <button onclick="checkAnswer('五言絕句')" class="quiz-option bouncy-btn bg-white hover:bg-sky-50 border-2 border-b-4 border-sky-400 text-sky-800 font-black py-3 sm:py-4 rounded-2xl text-base sm:text-lg shadow-sm">
+                            五言絕句
+                        </button>
+                        <button onclick="checkAnswer('七言絕句')" class="quiz-option bouncy-btn bg-white hover:bg-emerald-50 border-2 border-b-4 border-emerald-400 text-emerald-800 font-black py-3 sm:py-4 rounded-2xl text-base sm:text-lg shadow-sm">
+                            七言絕句
+                        </button>
+                        <button onclick="checkAnswer('五言律詩')" class="quiz-option bouncy-btn bg-white hover:bg-indigo-50 border-2 border-b-4 border-indigo-400 text-indigo-800 font-black py-3 sm:py-4 rounded-2xl text-base sm:text-lg shadow-sm">
+                            五言律詩
+                        </button>
+                        <button onclick="checkAnswer('七言律詩')" class="quiz-option bouncy-btn bg-white hover:bg-purple-50 border-2 border-b-4 border-purple-400 text-purple-800 font-black py-3 sm:py-4 rounded-2xl text-base sm:text-lg shadow-sm">
+                            七言律詩
+                        </button>
+                    </div>
+
+                    <!-- 答題回饋訊息框 -->
+                    <div id="quiz-feedback" class="hidden mt-6 p-4 rounded-2xl font-bold text-base sm:text-lg pop">
+                        <!-- JS 動態顯示 -->
+                    </div>
+
+                    <!-- 下一題按鈕 -->
+                    <button id="quiz-next-btn" onclick="nextQuestion()" class="hidden mt-5 bouncy-btn bg-amber-400 hover:bg-amber-300 text-amber-950 font-black px-8 py-3 rounded-full border-b-4 border-amber-600 shadow-md text-lg">
+                        前往下一關 ➡️
+                    </button>
+                </div>
+
+                <!-- 全部通關畫面 -->
+                <div id="quiz-result" class="hidden text-center py-8 pop">
+                    <div class="text-6xl mb-4">🏆</div>
+                    <h3 class="text-3xl font-black text-amber-600 mb-2">太厲害了！通關成功！</h3>
+                    <p class="text-lg font-bold text-slate-600 mb-6">
+                        你總共答對了 <span id="final-correct" class="text-2xl text-emerald-600 font-black">6</span> / 6 題，獲得超強唐詩小偵探稱號！
+                    </p>
+                    <button onclick="restartQuiz()" class="bouncy-btn bg-sky-500 hover:bg-sky-400 text-white font-black px-8 py-3.5 rounded-full border-b-4 border-sky-700 shadow-md text-lg">
+                        🔄 再玩一次
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="text-center py-4 text-slate-400 text-xs font-bold">
+        專為小朋友設計的唐詩互動學習網頁
+    </footer>
+
+    <script>
+        // 遊戲狀態變數
+        let score = 0;
+        let currentQuizIdx = 0;
+        let correctCount = 0;
+        let isAnswered = false;
+        let audioInitialized = false;
+        let synth;
+
+        // 初始化 Tone.js 音效（使用者第一次點擊後啟用）
+        function initAudio() {
+            if (!audioInitialized && typeof Tone !== 'undefined') {
+                Tone.start();
+                synth = new Tone.Synth().toDestination();
+                audioInitialized = true;
+            }
+        }
+
+        function playSound(type) {
+            try {
+                initAudio();
+                if (!synth) return;
+                if (type === 'correct') {
+                    synth.triggerAttackRelease("C5", "0.1");
+                    setTimeout(() => synth.triggerAttackRelease("E5", "0.1"), 100);
+                    setTimeout(() => synth.triggerAttackRelease("G5", "0.2"), 200);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease("A3", "0.15");
+                    setTimeout(() => synth.triggerAttackRelease("F3", "0.25"), 150);
+                } else if (type === 'click') {
+                    synth.triggerAttackRelease("C4", "0.05");
+                }
+            } catch (e) {
+                console.log("Audio play skipped");
+            }
+        }
+
+        // 實驗室資料
+        const labPoems = [
+            {
+                title: "《靜夜思》",
+                author: "李白",
+                type: "五言絕句",
+                badgeColor: "bg-emerald-500",
+                charsPerLine: 5,
+                linesCount: 4,
+                isLuShi: false,
+                lines: ["床前明月光", "疑是地上霜", "舉頭望明月", "低頭思故鄉"]
+            },
+            {
+                title: "《早發白帝城》",
+                author: "李白",
+                type: "七言絕句",
+                badgeColor: "bg-teal-500",
+                charsPerLine: 7,
+                linesCount: 4,
+                isLuShi: false,
+                lines: ["朝辭白帝彩雲間", "千里江陵一日還", "兩岸猿聲啼不住", "輕舟已過萬重山"]
+            },
+            {
+                title: "《賦得古原草送別》",
+                author: "白居易",
+                type: "五言律詩",
+                badgeColor: "bg-indigo-500",
+                charsPerLine: 5,
+                linesCount: 8,
+                isLuShi: true,
+                lines: ["離離原上草", "一歲一枯榮", "野火燒不盡", "春風吹又生", "遠芳侵古道", "晴翠接荒城", "又送王孫去", "萋萋滿別情"]
+            },
+            {
+                title: "《黃鶴樓》",
+                author: "崔顥",
+                type: "七言律詩",
+                badgeColor: "bg-purple-500",
+                charsPerLine: 7,
+                linesCount: 8,
+                isLuShi: true,
+                lines: ["昔人已乘黃鶴去", "此地空餘黃鶴樓", "黃鶴一去不復返", "白雲千載空悠悠", "晴川歷歷漢陽樹", "芳草萋萋鸚鵡洲", "日暮鄉關何處是", "煙波江上使人愁"]
+            }
+        ];
+
+        // 闖關題庫
+        const quizQuestions = [
+            {
+                title: "《春曉》",
+                author: "孟浩然",
+                answer: "五言絕句",
+                lines: ["春眠不覺曉", "處處聞啼鳥", "夜來風雨聲", "花落知多少"],
+                explain: "總共有 4 句（絕句），每句有 5 個字（五言）！"
+            },
+            {
+                title: "《登鸛雀樓》",
+                author: "王之渙",
+                answer: "五言絕句",
+                lines: ["白日依山盡", "黃河入海流", "欲窮千里目", "更上一層樓"],
+                explain: "總共有 4 句（絕句），每句有 5 個字（五言）！"
+            },
+            {
+                title: "《絕句》",
+                author: "杜甫",
+                answer: "七言絕句",
+                lines: ["兩個黃鸝鳴翠柳", "一行白鷺上青天", "窗含西嶺千秋雪", "門泊東吳萬里船"],
+                explain: "總共有 4 句（絕句），每句有 7 個字（七言）！"
+            },
+            {
+                title: "《春望》",
+                author: "杜甫",
+                answer: "五言律詩",
+                lines: ["國破山河在", "城春草木深", "感時花濺淚", "恨別鳥驚心", "烽火連三月", "家書抵萬金", "白頭搔更短", "渾欲不勝簪"],
+                explain: "長長的 8 句（律詩），每句有 5 個字（五言）！"
+            },
+            {
+                title: "《楓橋夜泊》",
+                author: "張繼",
+                answer: "七言絕句",
+                lines: ["月落烏啼霜滿天", "江楓漁火對愁眠", "姑蘇城外寒山寺", "夜半鐘聲到客船"],
+                explain: "短短的 4 句（絕句），每句有 7 個字（七言）！"
+            },
+            {
+                title: "《登高》",
+                author: "杜甫",
+                answer: "七言律詩",
+                lines: ["風急天高猿嘯哀", "渚清沙白鳥飛迴", "無邊落木蕭蕭下", "不盡長江滾滾來", "萬里悲秋常作客", "百年多病獨登臺", "艱難苦恨繁霜鬢", "潦倒新停濁酒杯"],
+                explain: "長長的 8 句（律詩），每句有 7 個字（七言），超工整！"
+            }
+        ];
+
+        // 切換分頁
+        function switchTab(tabName) {
+            playSound('click');
+            const sections = ['learn', 'lab', 'quiz'];
+            sections.forEach(s => {
+                document.getElementById(`section-${s}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${s}`);
+                btn.className = "bouncy-btn flex-1 sm:flex-none px-4 sm:px-8 py-3 rounded-2xl font-black text-sm sm:text-lg border-b-4 bg-white text-slate-600 border-slate-300 shadow-sm hover:bg-slate-50";
+            });
+
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.className = "bouncy-btn flex-1 sm:flex-none px-4 sm:px-8 py-3 rounded-2xl font-black text-sm sm:text-lg border-b-4 bg-sky-500 text-white border-sky-700 shadow-md";
+
+            if (tabName === 'lab') {
+                renderLabPoem(0);
+            } else if (tabName === 'quiz' && currentQuizIdx === 0 && !isAnswered) {
+                loadQuizQuestion();
+            }
+        }
+
+        // 渲染實驗室格子詩
+        function renderLabPoem(idx) {
+            playSound('click');
+            const poem = labPoems[idx];
+            document.getElementById('lab-title').textContent = poem.title;
+            document.getElementById('lab-author').textContent = poem.author;
+            
+            const badge = document.getElementById('lab-type-badge');
+            badge.textContent = poem.type;
+            badge.className = `${poem.badgeColor} text-white px-3 py-1 rounded-full text-sm font-black`;
+
+            const totalChars = poem.charsPerLine * poem.linesCount;
+            document.getElementById('lab-math').textContent = `每句 ${poem.charsPerLine} 字 × 總共 ${poem.linesCount} 句 ＝ ${totalChars} 個字`;
+
+            // 顯示/隱藏律詩小秘密
+            const secretBox = document.getElementById('lab-secret');
+            if (poem.isLuShi) {
+                secretBox.classList.remove('hidden');
+            } else {
+                secretBox.classList.add('hidden');
+            }
+
+            // 建立格子
+            const gridContainer = document.getElementById('lab-grid');
+            gridContainer.innerHTML = '';
+
+            poem.lines.forEach((line, lineIdx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-1.5 sm:gap-2 justify-center';
+
+                // 行號標籤
+                const lineNum = document.createElement('span');
+                lineNum.className = 'text-xs font-black text-slate-400 w-5 text-right mr-1';
+                lineNum.textContent = lineIdx + 1;
+                row.appendChild(lineNum);
+
+                // 如果是律詩的第 3,4,5,6 句（索引 2,3,4,5），給予特別顏色提示對仗
+                const isCouplet = poem.isLuShi && lineIdx >= 2 && lineIdx <= 5;
+
+                [...line].forEach(char => {
+                    const cell = document.createElement('span');
+                    cell.className = `poem-grid-char ${isCouplet ? 'highlight-char' : ''} ${poem.charsPerLine === 7 ? '!w-9 !h-9 sm:!w-11 sm:!h-11 !text-base sm:!text-xl' : ''}`;
+                    cell.textContent = char;
+                    row.appendChild(cell);
+                });
+
+                gridContainer.appendChild(row);
+            });
+        }
+
+        // 載入測驗題目
+        function loadQuizQuestion() {
+            isAnswered = false;
+            const q = quizQuestions[currentQuizIdx];
+            
+            document.getElementById('quiz-current').textContent = currentQuizIdx + 1;
+            document.getElementById('quiz-total').textContent = quizQuestions.length;
+            const progressPercent = ((currentQuizIdx) / quizQuestions.length) * 100;
+            document.getElementById('quiz-progress').style.width = `${progressPercent}%`;
+
+            document.getElementById('quiz-title').textContent = q.title;
+            document.getElementById('quiz-author').textContent = q.author;
+
+            const linesContainer = document.getElementById('quiz-lines');
+            linesContainer.innerHTML = '';
+            q.lines.forEach((line, idx) => {
+                const p = document.createElement('p');
+                p.className = 'py-0.5';
+                p.innerHTML = `<span class="text-xs text-amber-500 mr-2 font-sans font-bold">${idx + 1}.</span>${line}`;
+                linesContainer.appendChild(p);
+            });
+
+            // 重置按鈕與回饋區
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            document.querySelectorAll('.quiz-option').forEach(btn => {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'ring-4', 'ring-emerald-400', 'ring-rose-400');
+            });
+        }
+
+        // 檢查答案
+        function checkAnswer(selected) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const q = quizQuestions[currentQuizIdx];
+            const feedback = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('quiz-next-btn');
+
+            document.querySelectorAll('.quiz-option').forEach(btn => {
+                btn.disabled = true;
+                if (btn.textContent.trim() === q.answer) {
+                    btn.classList.add('ring-4', 'ring-emerald-400');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            feedback.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800');
+            
+            if (selected === q.answer) {
+                playSound('correct');
+                score += 10;
+                correctCount++;
+                document.getElementById('scoreDisplay').textContent = score;
+                feedback.classList.add('bg-emerald-100', 'text-emerald-800');
+                feedback.innerHTML = `🎉 答對了！真聰明！<br><span class="text-sm font-medium mt-1 block">${q.explain}</span>`;
+            } else {
+                playSound('wrong');
+                feedback.classList.add('bg-rose-100', 'text-rose-800');
+                feedback.innerHTML = `😅 差一點點喔！正確答案是「<strong>${q.answer}</strong>」。<br><span class="text-sm font-medium mt-1 block">${q.explain}</span>`;
+            }
+
+            if (currentQuizIdx < quizQuestions.length - 1) {
+                nextBtn.textContent = "前往下一關 ➡️";
+            } else {
+                nextBtn.textContent = "看最終成績 🏆";
+            }
+            nextBtn.classList.remove('hidden');
+        }
+
+        // 下一題
+        function nextQuestion() {
+            playSound('click');
+            currentQuizIdx++;
+            if (currentQuizIdx < quizQuestions.length) {
+                loadQuizQuestion();
+            } else {
+                document.getElementById('quiz-progress').style.width = '100%';
+                document.getElementById('quiz-card').classList.add('hidden');
+                document.getElementById('quiz-result').classList.remove('hidden');
+                document.getElementById('final-correct').textContent = correctCount;
+            }
+        }
+
+        // 重新開始測驗
+        function restartQuiz() {
+            playSound('click');
+            currentQuizIdx = 0;
+            correctCount = 0;
+            document.getElementById('quiz-card').classList.remove('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            loadQuizQuestion();
+        }
+
+        // 網頁載入後預設初始化實驗室與第一題
+        window.onload = function() {
+            renderLabPoem(0);
+            loadQuizQuestion();
+        };
+    </script>
+</body>
+</html>
